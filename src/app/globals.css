@@ -1,0 +1,200 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ═══════════════════════════════════════════════════════════════════════
+ * LIFEOS — iOS 27 Liquid Glass Design System
+ * Warm Titanium · Specular Frost · Refined Bronze (#A47C54)
+ * ═══════════════════════════════════════════════════════════════════════ */
+
+:root {
+  --bg: 242 241 236;          /* #F2F1EC Warm Pearl Canvas */
+  --surface: 255 255 255;     /* #FFFFFF */
+  --elevated: 255 255 255;    /* #FFFFFF */
+  --sunken: 233 231 224;      /* #E9E7E0 */
+  --fg: 26 27 24;             /* #1A1B18 Deep Ink */
+  --muted: 110 110 104;       /* #6E6E68 */
+  --subtle: 158 157 150;      /* #9E9D96 */
+  --border: 224 221 213;      /* #E0DDD5 */
+  --border-strong: 201 197 187;
+  --accent: 164 124 84;       /* #A47C54 Logo Bronze */
+  --accent-fg: 255 255 255;
+  --success: 52 138 92;       /* #348A5C */
+  --warning: 196 135 44;      /* #C4872C */
+  --danger: 204 78 68;        /* #CC4E44 */
+  --glass-bg: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-shadow: 0 2px 10px -2px rgba(26, 27, 24, 0.05), 0 12px 32px -12px rgba(26, 27, 24, 0.08);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: 14 15 13;             /* #0E0F0D Obsidian Titanium */
+  --surface: 24 25 23;        /* #181917 */
+  --elevated: 34 35 32;       /* #222320 */
+  --sunken: 19 20 18;         /* #131412 */
+  --fg: 244 243 237;          /* #F4F3ED */
+  --muted: 156 156 148;       /* #9C9C94 */
+  --subtle: 108 108 101;      /* #6C6C65 */
+  --border: 46 47 42;         /* #2E2F2A */
+  --border-strong: 68 70 63;
+  --accent: 196 155 108;      /* #C49B6C Champagne Bronze */
+  --accent-fg: 18 19 17;
+  --success: 86 176 126;
+  --warning: 222 165 78;
+  --danger: 228 112 102;
+  --glass-bg: rgba(26, 27, 24, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.35), 0 18px 40px -14px rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-bg text-fg font-sans text-base antialiased selection:bg-accent/25 selection:text-fg;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border-strong)) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgb(var(--border-strong) / 0.7);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--muted) / 0.65);
+  }
+}
+
+@layer components {
+  /* iOS 27 Liquid Surface — crisp specular rim, GPU-light (no multi-card blur jank) */
+  .glass-panel {
+    background: rgb(var(--surface) / 0.94);
+    border: 1px solid rgb(var(--border) / 0.85);
+    box-shadow: inset 0 1px 0 0 var(--glass-border), var(--glass-shadow);
+    @apply rounded-2xl transition-colors duration-150;
+  }
+
+  .glass-panel-hover {
+    @apply transition-transform duration-150 ease-out;
+  }
+  .glass-panel-hover:hover {
+    border-color: rgb(var(--accent) / 0.45);
+    transform: translateY(-1px);
+  }
+
+  /* Frosted Floating Chrome (Sidebar & Header only — 2 layers max for 60fps+) */
+  .glass-bar {
+    background: var(--glass-bg);
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    border: 1px solid rgb(var(--border) / 0.85);
+    box-shadow: inset 0 1px 0 0 var(--glass-border), var(--glass-shadow);
+  }
+
+  /* Subtle warm ambient lighting (no fixed attachment so scroll stays 60fps) */
+  .ios-ambient {
+    background-image:
+      radial-gradient(60% 45% at 15% 0%, rgb(var(--accent) / 0.08) 0%, transparent 70%),
+      radial-gradient(50% 40% at 88% 8%, rgb(var(--success) / 0.04) 0%, transparent 65%);
+  }
+}
+
+@layer utilities {
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bg-architectural-grid {
+    background-image: radial-gradient(rgb(var(--border-strong) / 0.45) 1px, transparent 1px);
+    background-size: 26px 26px;
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--sunken)) 0%,
+      rgb(var(--border) / 0.65) 50%,
+      rgb(var(--sunken)) 100%
+    );
+    background-size: 800px 100%;
+    @apply animate-shimmer rounded-lg;
+  }
+}
+
+/* ── TipTap ProseMirror Editor ────────────────────────────────────────── */
+.ProseMirror {
+  outline: none;
+  min-height: 360px;
+  @apply text-md leading-relaxed text-fg;
+}
+.ProseMirror > * + * { margin-top: 0.65em; }
+.ProseMirror h1 { @apply text-2xl font-semibold tracking-tight mt-6 mb-2; }
+.ProseMirror h2 { @apply text-xl font-semibold tracking-tight mt-5 mb-2; }
+.ProseMirror h3 { @apply text-lg font-medium mt-4 mb-1.5; }
+.ProseMirror ul { list-style-type: disc; padding-left: 1.4rem; }
+.ProseMirror ol { list-style-type: decimal; padding-left: 1.4rem; }
+.ProseMirror ul[data-type="taskList"] { list-style: none; padding-left: 0; }
+.ProseMirror ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 0.5rem; }
+.ProseMirror ul[data-type="taskList"] li > label { margin-top: 0.2rem; user-select: none; }
+.ProseMirror ul[data-type="taskList"] li > div { flex: 1; }
+.ProseMirror blockquote { @apply border-l-2 border-accent/60 pl-4 text-muted italic; }
+.ProseMirror code { @apply font-mono text-sm bg-sunken px-1.5 py-0.5 rounded; }
+.ProseMirror pre { @apply font-mono text-sm bg-sunken border border-line rounded-xl p-3.5 overflow-x-auto; }
+.ProseMirror pre code { background: none; padding: 0; }
+.ProseMirror a { @apply text-accent underline underline-offset-2; }
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: rgb(var(--subtle));
+  pointer-events: none;
+  height: 0;
+}
+
+/* ── FullCalendar Liquid Glass Theme ──────────────────────────────────── */
+.fc {
+  --fc-border-color: rgb(var(--border) / 0.8);
+  --fc-page-bg-color: transparent;
+  --fc-neutral-bg-color: rgb(var(--sunken) / 0.45);
+  --fc-today-bg-color: rgb(var(--accent) / 0.08);
+  --fc-event-bg-color: rgb(var(--accent));
+  --fc-event-border-color: rgb(var(--accent));
+  --fc-event-text-color: rgb(var(--accent-fg));
+  --fc-now-indicator-color: rgb(var(--danger));
+  font-family: var(--font-sans), sans-serif;
+  font-size: 0.8125rem;
+}
+.fc .fc-col-header-cell-cushion { @apply text-xs font-medium uppercase tracking-wider text-muted py-2.5; }
+.fc .fc-daygrid-day-number { @apply font-mono text-xs text-muted px-2 py-1; }
+.fc .fc-day-today .fc-daygrid-day-number { @apply text-accent font-semibold; }
+.fc .fc-event { border-radius: 8px; padding: 2px 6px; font-weight: 500; cursor: pointer; }
+.fc .fc-timegrid-slot-label-cushion { @apply font-mono text-2xs text-muted; }
+.fc-theme-standard td, .fc-theme-standard th, .fc-theme-standard .fc-scrollgrid { border-color: rgb(var(--border) / 0.75); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
