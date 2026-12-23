@@ -54,6 +54,7 @@ export function applyAnswerKey(questions: QuizQuestion[], keyText: string): { up
  */
 export function parseQuizContent(rawText: string, html?: string): QuizQuestion[] {
   const htmlMarkedAnswers = html ? extractDifferentialAnswersFromHtml(html) : new Map<number, string>();
+  const tableAnswers = html ? extractAnswerTablesFromHtml(html) : new Map<number, string>();
 
   const normalized = rawText
     .replace(/\r\n/g, "\n")
@@ -100,7 +101,7 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
     if (!current) return;
     if (current.options.length >= 2) {
       if (!current.correctKey) {
-        const fromKey = trailingAnswers.get(current.number);
+        const fromKey = trailingAnswers.get(current.number) ?? tableAnswers.get(current.number);
         const fromHtml = htmlMarkedAnswers.get(current.number);
         if (fromKey && current.options.some((o) => o.key === fromKey)) {
           current.correctKey = fromKey;
@@ -261,4 +262,82 @@ function extractDifferentialAnswersFromHtml(html: string): Map<number, string> {
 
   resolveCurrent();
   return result;
+}
+
+/**
+ * Parse Word answer key tables preserved by mammoth HTML (<table><tr><td>...</td></tr></table>).
+ * Handles both:
+ *  - Horizontal paired rows: Row 1 = [Câu, 1, 2, 3...], Row 2 = [Đáp án, D, A, B...]
+ *  - Vertical paired columns: [1, D, 11, A, 21, B] or [1. D, 11. A]
+ */
+export function extractAnswerTablesFromHtml(html: string): Map<number, string> {
+  const map = new Map<number, string>();
+  const tables = html.match(/<table\b[^>]*>[\s\S]*?<\/table>/gi) ?? [];
+
+  const cleanCell = (raw: string) =>
+    raw
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const asNum = (s: string): number | null => {
+    const m = s.match(/^(?:Câu\s*)?(\d{1,4})[.:)]?$/i);
+    return m ? Number(m[1]) : null;
+  };
+
+  const asLetter = (s: string): string | null => {
+    const m = s.match(/^([A-F])[.)]?$/i);
+    return m ? m[1]!.toUpperCase() : null;
+  };
+
+  for (const table of tables) {
+    const rowMatches = table.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
+    const grid: string[][] = rowMatches.map((tr) => {
+      const cells = tr.match(/<t[dh]\b[^>]*>[\s\S]*?<\/t[dh]>/gi) ?? [];
+      return cells.map(cleanCell);
+    });
+
+    // Pass 1: Horizontal paired rows (e.g. Row r has numbers, Row r+1 has A-F letters)
+    for (let r = 0; r < grid.length - 1; r++) {
+      const top = grid[r]!;
+      const bot = grid[r + 1]!;
+      const len = Math.min(top.length, bot.length);
+      let pairs = 0;
+      const temp: [number, string][] = [];
+      for (let c = 0; c < len; c++) {
+        const n = asNum(top[c]!);
+        const l = asLetter(bot[c]!);
+        if (n !== null && l !== null) {
+          pairs += 1;
+          temp.push([n, l]);
+        }
+      }
+      if (pairs >= 2) {
+        for (const [n, l] of temp) map.set(n, l);
+        r += 1; // skip the answer row we just consumed
+        continue;
+      }
+    }
+
+    // Pass 2: Vertical paired columns & combined cells (e.g. | 1 | D | 2 | A | or | 1. D | 2. A |)
+    for (const row of grid) {
+      for (let c = 0; c < row.length; c++) {
+        const cell = row[c]!;
+        const combined = cell.match(/^(?:Câu\s*)?(\d{1,4})\s*[:.)\-– ]+\s*([A-F])$/i) ?? cell.match(/^(\d{1,4})([A-F])$/i);
+        if (combined) {
+          map.set(Number(combined[1]), combined[2]!.toUpperCase());
+          continue;
+        }
+        const n = asNum(cell);
+        const nextL = c + 1 < row.length ? asLetter(row[c + 1]!) : null;
+        if (n !== null && nextL !== null) {
+          map.set(n, nextL);
+          c += 1;
+        }
+      }
+    }
+  }
+
+  return map;
 }

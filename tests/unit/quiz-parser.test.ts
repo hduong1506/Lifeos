@@ -58,4 +58,21 @@ D. 6
     expect(updated[0]?.correctKey).toBe("D");
     expect(updated[1]?.correctKey).toBe("B");
   });
+
+  it("extracts answers from horizontal and vertical Word HTML answer tables", () => {
+    const text = `Câu 1: Hỏi 1?\nA. 1\nB. 2\nC. 3\nD. 4\nCâu 2: Hỏi 2?\nA. 1\nB. 2\nC. 3\nD. 4\nCâu 3: Hỏi 3?\nA. 1\nB. 2\nC. 3\nD. 4`;
+    const html = `
+      <table>
+        <tr><td>Câu</td><td>1</td><td>2</td></tr>
+        <tr><td>Đáp án</td><td>D</td><td>A</td></tr>
+      </table>
+      <table>
+        <tr><td>3</td><td>C</td></tr>
+      </table>
+    `;
+    const qs = parseQuizContent(text, html);
+    expect(qs[0]?.correctKey).toBe("D");
+    expect(qs[1]?.correctKey).toBe("A");
+    expect(qs[2]?.correctKey).toBe("C");
+  });
 });
