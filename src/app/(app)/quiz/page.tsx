@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   Check,
@@ -10,8 +11,11 @@ import {
   ClipboardPaste,
   FileCheck2,
   FileUp,
+  Grid2x2,
+  KeyRound,
   Play,
   RotateCcw,
+  ShieldCheck,
   Shuffle,
   Sparkles,
   Trash2,
@@ -21,20 +25,23 @@ import { PageTransition } from "@/components/motion/page-transition";
 import { Button } from "@/components/ui/button";
 import { Input, Label, Textarea } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Modal } from "@/components/ui/modal";
 import { ProgressBar } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/toast";
-import { parseQuizContent, type QuizQuestion } from "@/lib/quiz-parser";
+import { applyAnswerKey, parseQuizContent, type QuizQuestion } from "@/lib/quiz-parser";
 import { cn, uid } from "@/lib/utils";
 
 interface SavedQuiz {
   id: string;
   title: string;
   createdAt: string;
+  verified?: boolean;
   questions: QuizQuestion[];
   bestScore?: { right: number; total: number };
 }
 
 const STORAGE_KEY = "lifeos-quizzes-v1";
+const REVIEW_PAGE_SIZE = 20;
 
 const SAMPLE_TEXT = `Câu 1: Thủ đô của nước Cộng hòa Xã hội Chủ nghĩa Việt Nam là thành phố nào?
 *A. Hà Nội
@@ -65,6 +72,7 @@ type Stage = "library" | "review" | "playing" | "result";
 export default function QuizPage() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stripRef = useRef<HTMLDivElement>(null);
 
   const [quizzes, setQuizzes] = useState<SavedQuiz[]>([]);
   const [stage, setStage] = useState<Stage>("library");
@@ -73,10 +81,15 @@ export default function QuizPage() {
   const [pasteMode, setPasteMode] = useState(false);
   const [pasteText, setPasteText] = useState("");
 
-  // Active quiz being edited or played
+  // Active quiz state
   const [activeId, setActiveId] = useState<string | null>(null);
   const [quizTitle, setQuizTitle] = useState("");
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [verified, setVerified] = useState(false);
+  const [reviewPage, setReviewPage] = useState(0);
+  const [reviewOnlyMissing, setReviewOnlyMissing] = useState(false);
+  const [keyModalOpen, setKeyModalOpen] = useState(false);
+  const [keyText, setKeyText] = useState("");
 
   // Runner state
   const [instantMode, setInstantMode] = useState(true);
@@ -85,6 +98,8 @@ export default function QuizPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [navMenuOpen, setNavMenuOpen] = useState(false);
+  const [navFilter, setNavFilter] = useState<"all" | "unanswered" | "wrong">("all");
 
   useEffect(() => {
     try {
@@ -103,6 +118,13 @@ export default function QuizPage() {
       /* ignore */
     }
   }, []);
+
+  // Auto-center the active question pill inside the single horizontal strip
+  useEffect(() => {
+    if (stage !== "playing" || !stripRef.current) return;
+    const activeBtn = stripRef.current.querySelector<HTMLButtonElement>(`[data-qidx="${currentIndex}"]`);
+    activeBtn?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+  }, [stage, currentIndex]);
 
   const handleFile = async (file: File) => {
     const lower = file.name.toLowerCase();
@@ -133,8 +155,21 @@ export default function QuizPage() {
       setActiveId(null);
       setQuizTitle(data.title || file.name.replace(/\.(docx|txt)$/i, ""));
       setQuestions(parsed);
+      setVerified(false);
+      setReviewPage(0);
+      setReviewOnlyMissing(false);
       setStage("review");
-      toast({ title: `Đã tách thành công ${parsed.length} câu hỏi!`, tone: "success" });
+      const withKeys = parsed.filter((q) => q.correctKey).length;
+      toast({
+        title: `Đã tách ${parsed.length} câu hỏi`,
+        description:
+          withKeys === parsed.length
+            ? "Đã nhận diện đủ đáp án — hãy kiểm chứng trước khi làm bài."
+            : withKeys > 0
+              ? `Nhận diện được ${withKeys}/${parsed.length} đáp án. Bạn có thể dán bảng đáp án nhanh hoặc chọn tay.`
+              : "File chưa đánh dấu đáp án đúng — hãy dán bảng đáp án nhanh hoặc chọn đáp án trước khi làm bài.",
+        tone: withKeys > 0 ? "success" : "warning",
+      });
     } catch {
       toast({ title: "Lỗi kết nối khi xử lý file", tone: "error" });
     } finally {
@@ -155,6 +190,8 @@ export default function QuizPage() {
     setActiveId(null);
     setQuizTitle("Bộ đề mới");
     setQuestions(parsed);
+    setVerified(false);
+    setReviewPage(0);
     setPasteMode(false);
     setPasteText("");
     setStage("review");
@@ -166,15 +203,34 @@ export default function QuizPage() {
     setActiveId(null);
     setQuizTitle("Đề mẫu trải nghiệm LifeOS");
     setQuestions(parsed);
+    setVerified(true);
+    setReviewPage(0);
     setStage("review");
   };
 
-  const saveCurrentQuiz = (): string => {
+  const handleApplyKeyText = () => {
+    const { updated, matched } = applyAnswerKey(questions, keyText);
+    if (matched === 0) {
+      toast({
+        title: "Không khớp được đáp án nào",
+        description: "Thử dán dạng: 1D 2A 3B 4C hoặc 1. D, 2. A...",
+        tone: "warning",
+      });
+      return;
+    }
+    setQuestions(updated);
+    setKeyModalOpen(false);
+    setKeyText("");
+    toast({ title: `Đã áp dụng đáp án cho ${matched}/${questions.length} câu`, tone: "success" });
+  };
+
+  const saveCurrentQuiz = (isVerified = verified): string => {
     const id = activeId ?? uid();
     const entry: SavedQuiz = {
       id,
       title: quizTitle.trim() || "Bộ đề chưa đặt tên",
       createdAt: new Date().toISOString(),
+      verified: isVerified,
       questions,
       bestScore: quizzes.find((q) => q.id === id)?.bestScore,
     };
@@ -184,8 +240,12 @@ export default function QuizPage() {
     return id;
   };
 
+  const answeredKeyCount = useMemo(() => questions.filter((q) => q.correctKey).length, [questions]);
+  const missingKeyCount = questions.length - answeredKeyCount;
+  const canStartVerified = questions.length > 0 && missingKeyCount === 0 && verified;
+
   const startQuiz = (subset?: QuizQuestion[]) => {
-    saveCurrentQuiz();
+    saveCurrentQuiz(verified);
     const list = [...(subset ?? questions)];
     if (shuffleOrder) {
       for (let i = list.length - 1; i > 0; i--) {
@@ -197,6 +257,7 @@ export default function QuizPage() {
     setAnswers({});
     setCurrentIndex(0);
     setDirection(1);
+    setNavMenuOpen(false);
     setStage("playing");
   };
 
@@ -224,9 +285,9 @@ export default function QuizPage() {
     [currentIndex, runQuestions.length],
   );
 
-  // Keyboard shortcuts during quiz runner (A/B/C/D, 1/2/3/4, ArrowLeft/ArrowRight)
+  // Keyboard shortcuts during quiz runner
   useEffect(() => {
-    if (stage !== "playing") return;
+    if (stage !== "playing" || navMenuOpen) return;
     const currentQ = runQuestions[currentIndex];
     if (!currentQ) return;
 
@@ -252,7 +313,7 @@ export default function QuizPage() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [stage, runQuestions, currentIndex, goTo, instantMode, answers]);
+  }, [stage, navMenuOpen, runQuestions, currentIndex, goTo, instantMode, answers]);
 
   const summary = useMemo(() => {
     const total = runQuestions.length;
@@ -264,6 +325,15 @@ export default function QuizPage() {
     return { total, answered, gradedCount: graded.length, correct, wrongQuestions, pct };
   }, [runQuestions, answers]);
 
+  // Paginated review list (prevents DOM lag for 300+ question exams)
+  const filteredReview = useMemo(
+    () => (reviewOnlyMissing ? questions.filter((q) => !q.correctKey) : questions),
+    [questions, reviewOnlyMissing],
+  );
+  const reviewTotalPages = Math.max(1, Math.ceil(filteredReview.length / REVIEW_PAGE_SIZE));
+  const safeReviewPage = Math.min(reviewPage, reviewTotalPages - 1);
+  const pagedReview = filteredReview.slice(safeReviewPage * REVIEW_PAGE_SIZE, (safeReviewPage + 1) * REVIEW_PAGE_SIZE);
+
   return (
     <PageTransition className="space-y-6 max-w-5xl mx-auto">
       {/* STAGE 1: LIBRARY & UPLOAD */}
@@ -273,7 +343,7 @@ export default function QuizPage() {
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">Trắc nghiệm từ file Word</h2>
               <p className="text-sm text-muted mt-1">
-                Tải file bài tập <span className="font-mono text-xs bg-sunken px-1.5 py-0.5 rounded">.docx</span> lên — hệ thống tự tách câu hỏi và tạo bài thi tương tác từng câu.
+                Tải file bài tập <span className="font-mono text-xs bg-sunken px-1.5 py-0.5 rounded">.docx</span> lên → kiểm chứng đáp án → làm bài từng câu.
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -288,7 +358,6 @@ export default function QuizPage() {
             </div>
           </div>
 
-          {/* Drag & Drop Glass Zone */}
           <motion.div
             whileHover={{ scale: 1.003 }}
             onDragOver={(e) => {
@@ -325,13 +394,11 @@ export default function QuizPage() {
             <h3 className="text-base font-semibold text-fg">
               {uploading ? "Đang phân tích file Word..." : "Kéo thả file Word (.docx) vào đây hoặc bấm để chọn"}
             </h3>
-            <p className="text-xs text-muted mt-2 max-w-md mx-auto leading-relaxed">
-              Tự động nhận diện câu hỏi (<span className="font-mono">Câu 1:</span>, <span className="font-mono">1.</span>),
-              đáp án <span className="font-mono">A. B. C. D.</span> và đáp án đúng được bôi đậm, gạch chân, đánh dấu <span className="font-mono">*</span> hoặc bảng đáp án cuối file.
+            <p className="text-xs text-muted mt-2 max-w-lg mx-auto leading-relaxed">
+              Tự nhận diện câu hỏi, đáp án <span className="font-mono">A/B/C/D</span> và đáp án đúng có dấu hiệu riêng (gạch chân, bôi đậm riêng 1 ý, dấu <span className="font-mono">*</span>, hoặc bảng đáp án cuối file). Nếu file chưa có đáp án, bạn có thể dán bảng đáp án hàng loạt ở bước kiểm chứng.
             </p>
           </motion.div>
 
-          {/* Optional Paste Text Box */}
           <AnimatePresence>
             {pasteMode && (
               <motion.div
@@ -359,7 +426,6 @@ export default function QuizPage() {
             )}
           </AnimatePresence>
 
-          {/* Saved Quizzes */}
           {quizzes.length > 0 && (
             <section className="space-y-3">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">Bộ đề đã lưu ({quizzes.length})</h3>
@@ -378,11 +444,16 @@ export default function QuizPage() {
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="flex items-center gap-2 mt-2.5">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-2.5">
                         <Badge color="neutral">{q.questions.length} câu</Badge>
+                        {q.verified ? (
+                          <Badge color="success">Đã kiểm chứng</Badge>
+                        ) : (
+                          <Badge color="warning">Chưa kiểm chứng</Badge>
+                        )}
                         {q.bestScore && (
-                          <Badge color="success">
-                            Cao nhất: {q.bestScore.right}/{q.bestScore.total}
+                          <Badge color="accent">
+                            {q.bestScore.right}/{q.bestScore.total}
                           </Badge>
                         )}
                       </div>
@@ -396,19 +467,24 @@ export default function QuizPage() {
                           setActiveId(q.id);
                           setQuizTitle(q.title);
                           setQuestions(q.questions);
+                          setVerified(Boolean(q.verified));
+                          setReviewPage(0);
                           setStage("review");
                         }}
                       >
-                        Xem / Sửa
+                        Kiểm chứng / Sửa
                       </Button>
                       <Button
                         variant="primary"
                         size="xs"
                         className="flex-1"
+                        disabled={!q.verified}
+                        title={!q.verified ? "Cần kiểm chứng đáp án trước khi làm bài" : undefined}
                         onClick={() => {
                           setActiveId(q.id);
                           setQuizTitle(q.title);
                           setQuestions(q.questions);
+                          setVerified(Boolean(q.verified));
                           setRunQuestions(q.questions);
                           setAnswers({});
                           setCurrentIndex(0);
@@ -427,7 +503,7 @@ export default function QuizPage() {
         </>
       )}
 
-      {/* STAGE 2: REVIEW & CONFIGURE */}
+      {/* STAGE 2: VERIFICATION & REVIEW GATE */}
       {stage === "review" && (
         <div className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -435,10 +511,89 @@ export default function QuizPage() {
               <ArrowLeft className="h-4 w-4" />
               Quay lại thư viện
             </Button>
-            <Button variant="primary" size="md" onClick={() => startQuiz()}>
-              <Play className="h-4 w-4" />
-              Bắt đầu làm bài ({questions.length} câu)
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => setKeyModalOpen(true)}>
+                <KeyRound className="h-4 w-4" />
+                Dán bảng đáp án
+              </Button>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={!canStartVerified}
+                onClick={() => startQuiz()}
+                title={!canStartVerified ? "Cần đủ đáp án và tick xác nhận kiểm chứng trước khi làm bài" : undefined}
+              >
+                <Play className="h-4 w-4" />
+                Bắt đầu làm bài ({questions.length} câu)
+              </Button>
+            </div>
+          </div>
+
+          {/* Verification Gate Banner */}
+          <div
+            className={cn(
+              "glass-panel p-5 border-l-4 space-y-3",
+              missingKeyCount > 0 ? "border-l-warning" : verified ? "border-l-success" : "border-l-accent",
+            )}
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                {missingKeyCount > 0 ? (
+                  <AlertTriangle className="h-5 w-5 text-warning shrink-0 mt-0.5" />
+                ) : (
+                  <ShieldCheck className={cn("h-5 w-5 shrink-0 mt-0.5", verified ? "text-success" : "text-accent")} />
+                )}
+                <div>
+                  <h3 className="text-sm font-semibold text-fg">
+                    Kiểm chứng đáp án ({answeredKeyCount}/{questions.length} câu đã có đáp án)
+                  </h3>
+                  <p className="text-xs text-muted mt-0.5 leading-relaxed">
+                    {missingKeyCount > 0
+                      ? `Còn ${missingKeyCount} câu chưa có đáp án đúng. Hãy bấm "Dán bảng đáp án" (nhanh cho bộ đề dài) hoặc chọn trực tiếp A/B/C/D bên dưới.`
+                      : "Tất cả câu hỏi đã có đáp án. Hãy kiểm tra lại vài câu tiêu biểu rồi xác nhận kiểm chứng để mở khóa nút Bắt đầu làm bài."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {missingKeyCount > 0 && (
+                  <Button
+                    variant={reviewOnlyMissing ? "subtle" : "secondary"}
+                    size="xs"
+                    onClick={() => {
+                      setReviewOnlyMissing((v) => !v);
+                      setReviewPage(0);
+                    }}
+                  >
+                    {reviewOnlyMissing ? "Hiện tất cả" : `Chỉ hiện ${missingKeyCount} câu thiếu`}
+                  </Button>
+                )}
+                {answeredKeyCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() => {
+                      setQuestions((prev) => prev.map((q) => ({ ...q, correctKey: null, answerSource: "none" })));
+                      setVerified(false);
+                    }}
+                  >
+                    Xóa toàn bộ đáp án
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {missingKeyCount === 0 && (
+              <label className="flex items-center gap-2.5 pt-2 border-t border-line/70 text-xs font-medium text-fg cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={verified}
+                  onChange={(e) => setVerified(e.target.checked)}
+                  className="h-4 w-4 rounded accent-accent"
+                />
+                Tôi đã kiểm chứng đáp án đúng cho bộ đề này và sẵn sàng cho làm bài.
+              </label>
+            )}
           </div>
 
           <div className="glass-panel p-5 grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
@@ -469,32 +624,54 @@ export default function QuizPage() {
             </div>
           </div>
 
-          <div className="flex items-center justify-between text-xs text-muted px-1">
-            <span>
-              Đã nhận diện đáp án đúng cho{" "}
-              <strong className="text-fg">
-                {questions.filter((q) => q.correctKey).length}/{questions.length}
-              </strong>{" "}
-              câu. Bấm vào chữ cái <span className="font-mono">A/B/C/D</span> bên dưới để chọn hoặc đổi đáp án đúng.
-            </span>
-          </div>
+          {/* Pagination bar for large exams */}
+          {reviewTotalPages > 1 && (
+            <div className="flex items-center justify-between text-xs text-muted px-1">
+              <span>
+                Trang <strong className="text-fg">{safeReviewPage + 1}</strong> / {reviewTotalPages} ({filteredReview.length} câu)
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  disabled={safeReviewPage === 0}
+                  onClick={() => setReviewPage((p) => Math.max(0, p - 1))}
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Trước
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  disabled={safeReviewPage >= reviewTotalPages - 1}
+                  onClick={() => setReviewPage((p) => Math.min(reviewTotalPages - 1, p + 1))}
+                >
+                  Sau
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="space-y-3">
-            {questions.map((q, idx) => (
+            {pagedReview.map((q) => (
               <div key={q.id} className="glass-panel p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm font-semibold text-fg leading-relaxed">
-                    <span className="font-mono text-accent mr-2">Câu {idx + 1}.</span>
+                    <span className="font-mono text-accent mr-2">Câu {q.number}.</span>
                     {q.prompt}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => setQuestions((prev) => prev.filter((x) => x.id !== q.id))}
-                    className="text-muted hover:text-danger p-1 shrink-0"
-                    title="Xóa câu này"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    {!q.correctKey && <Badge color="warning">Chưa chọn đáp án</Badge>}
+                    <button
+                      type="button"
+                      onClick={() => setQuestions((prev) => prev.filter((x) => x.id !== q.id))}
+                      className="text-muted hover:text-danger p-1"
+                      title="Xóa câu này"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -504,11 +681,13 @@ export default function QuizPage() {
                       <button
                         key={opt.key}
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
                           setQuestions((prev) =>
-                            prev.map((item) => (item.id === q.id ? { ...item, correctKey: opt.key } : item)),
-                          )
-                        }
+                            prev.map((item) =>
+                              item.id === q.id ? { ...item, correctKey: opt.key, answerSource: "manual" } : item,
+                            ),
+                          );
+                        }}
                         className={cn(
                           "flex items-start gap-2.5 px-3.5 py-2.5 rounded-xl border text-left text-xs transition-all",
                           isCorrect
@@ -543,16 +722,24 @@ export default function QuizPage() {
         const progress = ((currentIndex + 1) / runQuestions.length) * 100;
 
         return (
-          <div className="space-y-5 max-w-3xl mx-auto">
-            {/* Top Bar */}
-            <div className="flex items-center justify-between gap-3">
+          <div className="space-y-4 max-w-3xl mx-auto">
+            {/* Top Bar with Compact Menu Button */}
+            <div className="flex items-center justify-between gap-2">
               <Button variant="ghost" size="sm" onClick={() => setStage("review")}>
                 <ArrowLeft className="h-4 w-4" />
                 Thoát
               </Button>
-              <span className="text-xs font-mono text-muted">
-                Câu <strong className="text-fg">{currentIndex + 1}</strong> / {runQuestions.length}
-              </span>
+
+              <Button variant="secondary" size="sm" onClick={() => setNavMenuOpen(true)}>
+                <Grid2x2 className="h-4 w-4 text-accent" />
+                <span className="font-mono text-xs">
+                  Câu {currentIndex + 1} / {runQuestions.length}
+                </span>
+                <span className="text-2xs text-muted hidden sm:inline">
+                  ({summary.answered} đã làm)
+                </span>
+              </Button>
+
               <Button variant="primary" size="sm" onClick={finishQuiz}>
                 Nộp bài
               </Button>
@@ -560,8 +747,11 @@ export default function QuizPage() {
 
             <ProgressBar value={progress} />
 
-            {/* Question Navigator Pills */}
-            <div className="flex flex-wrap gap-1.5">
+            {/* Single Compact Horizontal Question Strip (no more 15-row wall!) */}
+            <div
+              ref={stripRef}
+              className="flex items-center gap-1.5 overflow-x-auto pb-1.5 flex-nowrap scroll-smooth"
+            >
               {runQuestions.map((item, i) => {
                 const ans = answers[item.id];
                 const isRight = instantMode && ans && item.correctKey && ans === item.correctKey;
@@ -569,18 +759,19 @@ export default function QuizPage() {
                 return (
                   <button
                     key={item.id}
+                    data-qidx={i}
                     type="button"
                     onClick={() => goTo(i)}
                     className={cn(
-                      "h-7 min-w-[28px] px-2 rounded-lg font-mono text-2xs font-medium border transition-all",
-                      i === currentIndex && "ring-2 ring-accent/50 border-accent",
+                      "h-8 min-w-[34px] px-2 rounded-xl font-mono text-xs font-medium border shrink-0 transition-all",
+                      i === currentIndex && "ring-2 ring-accent/50 border-accent scale-105",
                       isRight
                         ? "bg-success/15 border-success/40 text-success"
                         : isWrong
                           ? "bg-danger/15 border-danger/40 text-danger"
                           : ans
                             ? "bg-accent/15 border-accent/40 text-accent"
-                            : "bg-surface/70 border-line text-muted hover:text-fg",
+                            : "bg-surface/75 border-line text-muted hover:text-fg",
                     )}
                   >
                     {i + 1}
@@ -594,10 +785,10 @@ export default function QuizPage() {
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={q.id}
-                  initial={{ opacity: 0, x: direction * 36 }}
+                  initial={{ opacity: 0, x: direction * 32 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: direction * -36 }}
-                  transition={{ type: "spring", stiffness: 360, damping: 30 }}
+                  exit={{ opacity: 0, x: direction * -32 }}
+                  transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                   className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6"
                 >
                   <div className="space-y-2">
@@ -663,7 +854,6 @@ export default function QuizPage() {
               </AnimatePresence>
             </div>
 
-            {/* Bottom Controls */}
             <div className="flex items-center justify-between">
               <Button variant="secondary" size="md" onClick={() => goTo(currentIndex - 1)} disabled={currentIndex === 0}>
                 <ArrowLeft className="h-4 w-4" />
@@ -699,7 +889,7 @@ export default function QuizPage() {
               </p>
             </div>
 
-            {summary.gradedCount > 0 ? (
+            {summary.gradedCount > 0 && (
               <div className="flex items-center justify-center gap-8 py-2">
                 <div>
                   <p className="text-4xl font-bold font-mono text-accent">{summary.pct}%</p>
@@ -713,8 +903,6 @@ export default function QuizPage() {
                   <p className="text-xs text-muted mt-1">Câu đúng</p>
                 </div>
               </div>
-            ) : (
-              <p className="text-xs text-muted">Bộ đề chưa gắn đáp án đúng nên chưa tính điểm tự động.</p>
             )}
 
             <div className="flex flex-wrap justify-center gap-2.5 pt-2">
@@ -733,22 +921,23 @@ export default function QuizPage() {
             </div>
           </div>
 
-          {/* Detailed review */}
           <div className="space-y-3">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted px-1">Chi tiết từng câu</h3>
-            {runQuestions.map((q, i) => {
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-muted px-1">
+              {summary.wrongQuestions.length > 0
+                ? `Các câu làm sai (${summary.wrongQuestions.length})`
+                : "Chi tiết bài làm"}
+            </h3>
+            {(summary.wrongQuestions.length > 0 ? summary.wrongQuestions : runQuestions.slice(0, 30)).map((q) => {
               const picked = answers[q.id];
               const isRight = q.correctKey && picked === q.correctKey;
               return (
                 <div key={q.id} className="glass-panel p-5 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <p className="text-sm font-semibold text-fg">
-                      <span className="font-mono text-accent mr-1.5">Câu {i + 1}.</span>
+                      <span className="font-mono text-accent mr-1.5">Câu {q.number}.</span>
                       {q.prompt}
                     </p>
-                    {q.correctKey && (
-                      <Badge color={isRight ? "success" : "danger"}>{isRight ? "Đúng" : "Sai"}</Badge>
-                    )}
+                    {q.correctKey && <Badge color={isRight ? "success" : "danger"}>{isRight ? "Đúng" : "Sai"}</Badge>}
                   </div>
                   <div className="text-xs space-y-1">
                     {q.options.map((opt) => {
@@ -778,6 +967,93 @@ export default function QuizPage() {
           </div>
         </div>
       )}
+
+      {/* Modal: Paste Bulk Answer Key */}
+      <Modal
+        open={keyModalOpen}
+        onClose={() => setKeyModalOpen(false)}
+        title="Dán bảng đáp án hàng loạt"
+        description="Hỗ trợ mọi định dạng: 1D 2A 3B 4C, 1. D 2. A, Câu 1: D hoặc copy trực tiếp từ bảng Word/Excel."
+        footer={
+          <>
+            <Button variant="secondary" size="sm" onClick={() => setKeyModalOpen(false)}>
+              Hủy
+            </Button>
+            <Button variant="primary" size="sm" onClick={handleApplyKeyText} disabled={!keyText.trim()}>
+              Áp dụng đáp án
+            </Button>
+          </>
+        }
+      >
+        <Textarea
+          rows={8}
+          value={keyText}
+          onChange={(e) => setKeyText(e.target.value)}
+          placeholder={"Ví dụ:\n1D 2A 3B 4C 5A\nhoặc:\nCâu 1: D\nCâu 2: A\nCâu 3: B"}
+        />
+      </Modal>
+
+      {/* Modal: Compact Question Navigator Menu */}
+      <Modal
+        open={navMenuOpen}
+        onClose={() => setNavMenuOpen(false)}
+        title={`Danh sách câu hỏi (${summary.answered}/${runQuestions.length} đã làm)`}
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                ["all", `Tất cả (${runQuestions.length})`],
+                ["unanswered", `Chưa làm (${runQuestions.length - summary.answered})`],
+                ["wrong", `Làm sai (${summary.wrongQuestions.length})`],
+              ] as const
+            ).map(([id, label]) => (
+              <Button
+                key={id}
+                size="xs"
+                variant={navFilter === id ? "primary" : "secondary"}
+                onClick={() => setNavFilter(id)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-6 sm:grid-cols-10 gap-1.5 max-h-[55vh] overflow-y-auto pr-1">
+            {runQuestions.map((item, i) => {
+              const ans = answers[item.id];
+              const isRight = instantMode && ans && item.correctKey && ans === item.correctKey;
+              const isWrong = instantMode && ans && item.correctKey && ans !== item.correctKey;
+              if (navFilter === "unanswered" && ans) return null;
+              if (navFilter === "wrong" && !isWrong) return null;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    goTo(i);
+                    setNavMenuOpen(false);
+                  }}
+                  className={cn(
+                    "h-9 rounded-xl font-mono text-xs font-medium border transition-all",
+                    i === currentIndex && "ring-2 ring-accent border-accent",
+                    isRight
+                      ? "bg-success/15 border-success/40 text-success"
+                      : isWrong
+                        ? "bg-danger/15 border-danger/40 text-danger"
+                        : ans
+                          ? "bg-accent/15 border-accent/40 text-accent"
+                          : "bg-sunken/50 border-line text-muted hover:text-fg",
+                  )}
+                >
+                  {i + 1}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Modal>
     </PageTransition>
   );
 }

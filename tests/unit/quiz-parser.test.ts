@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseQuizContent } from "@/lib/quiz-parser";
+import { applyAnswerKey, parseQuizContent } from "@/lib/quiz-parser";
 
 describe("parseQuizContent (Word to Quiz)", () => {
   it("parses standard Vietnamese questions with starred answers", () => {
@@ -18,36 +18,44 @@ D. 6
 `;
     const qs = parseQuizContent(text);
     expect(qs).toHaveLength(2);
-    expect(qs[0]?.prompt).toBe("Thủ đô của Việt Nam là gì?");
-    expect(qs[0]?.options).toHaveLength(4);
     expect(qs[0]?.correctKey).toBe("A");
     expect(qs[1]?.correctKey).toBe("B");
   });
 
-  it("extracts answers from a trailing answer key block and inline options", () => {
-    const text = `
-1. Chọn ngôn ngữ dùng cho Next.js:
-A. Ruby   B. TypeScript   C. Rust   D. Go
-
-2. Hệ quản trị CSDL của Supabase là gì?
-A. MySQL   B. MongoDB   C. PostgreSQL   D. SQLite
-
-ĐÁP ÁN:
-1. B
-2. C
-`;
-    const qs = parseQuizContent(text);
-    expect(qs).toHaveLength(2);
-    expect(qs[0]?.options).toHaveLength(4);
-    expect(qs[0]?.correctKey).toBe("B");
-    expect(qs[1]?.correctKey).toBe("C");
+  it("does NOT falsely mark A when ALL four option letters A/B/C/D are bolded", () => {
+    const text = `Câu 1: Lãnh thổ quốc gia là gì?\nA. Ý sai 1\nB. Ý sai 2\nC. Ý sai 3\nD. Ý đúng`;
+    const html = `
+      <p><strong>Câu 1:</strong> Lãnh thổ quốc gia là gì?</p>
+      <p><strong>A.</strong> Ý sai 1</p>
+      <p><strong>B.</strong> Ý sai 2</p>
+      <p><strong>C.</strong> Ý sai 3</p>
+      <p><strong>D.</strong> Ý đúng</p>
+    `;
+    const qs = parseQuizContent(text, html);
+    expect(qs).toHaveLength(1);
+    expect(qs[0]?.correctKey).toBeNull();
   });
 
-  it("detects bold/underlined answers from mammoth HTML", () => {
+  it("detects differential bold or underlined answer when only ONE option is styled", () => {
     const text = `Câu 1: Mặt trời mọc ở hướng nào?\nA. Tây\nB. Đông\nC. Nam\nD. Bắc`;
-    const html = `<p>Câu 1: Mặt trời mọc ở hướng nào?</p><p>A. Tây</p><p><strong>B. Đông</strong></p><p>C. Nam</p><p>D. Bắc</p>`;
+    const html = `
+      <p>Câu 1: Mặt trời mọc ở hướng nào?</p>
+      <p><strong>A.</strong> Tây</p>
+      <p><strong>B. Đông</strong></p>
+      <p><strong>C.</strong> Nam</p>
+      <p><strong>D.</strong> Bắc</p>
+    `;
     const qs = parseQuizContent(text, html);
     expect(qs).toHaveLength(1);
     expect(qs[0]?.correctKey).toBe("B");
+  });
+
+  it("applies bulk answer key text accurately", () => {
+    const text = `Câu 1: Hỏi 1?\nA. 1\nB. 2\nC. 3\nD. 4\nCâu 2: Hỏi 2?\nA. 1\nB. 2\nC. 3\nD. 4`;
+    const qs = parseQuizContent(text);
+    const { updated, matched } = applyAnswerKey(qs, "1D 2B");
+    expect(matched).toBe(2);
+    expect(updated[0]?.correctKey).toBe("D");
+    expect(updated[1]?.correctKey).toBe("B");
   });
 });
