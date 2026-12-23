@@ -1,13 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@/lib/security/origin";
+import { getRequestOrigin, safeRedirectPath } from "@/lib/security/origin";
+import { env } from "@/lib/env";
 import { RECOVERY_COOKIE } from "@/lib/supabase/constants";
 
 /**
  * Handles OAuth (Google) and PKCE email confirmation / recovery redirects.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = getRequestOrigin(request.headers, request.nextUrl.origin, env.siteUrl);
   const code = searchParams.get("code");
   const type = searchParams.get("type");
   const next = safeRedirectPath(searchParams.get("next"), type === "recovery" ? "/reset-password" : "/overview");

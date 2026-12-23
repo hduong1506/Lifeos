@@ -22,6 +22,22 @@ export function isSameOrigin(origin: string | null, host: string | null, siteUrl
   return false;
 }
 
+/** Resolve the public origin behind reverse proxies (Render, Vercel, Nginx). */
+export function getRequestOrigin(headers: Headers, fallbackOrigin: string, siteUrl?: string): string {
+  const fwdHost = headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  if (fwdHost) {
+    const fwdProto = headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+    return `${fwdProto}://${fwdHost}`;
+  }
+  const host = headers.get("host")?.trim();
+  if (host && !host.startsWith("0.0.0.0") && !host.startsWith("127.0.0.1")) {
+    const proto = host.startsWith("localhost") ? "http" : "https";
+    return `${proto}://${host}`;
+  }
+  if (siteUrl) return siteUrl.replace(/\/$/, "");
+  return fallbackOrigin;
+}
+
 /** Only allow internal, path-relative redirects (prevents open redirects). */
 export function safeRedirectPath(next: string | null | undefined, fallback = "/overview"): string {
   if (!next) return fallback;

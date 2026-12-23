@@ -18,7 +18,9 @@ export async function updateSession(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-    if (!isSameOrigin(request.headers.get("origin"), request.headers.get("host"), env.siteUrl)) {
+    const effectiveHost =
+      request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() ?? request.headers.get("host");
+    if (!isSameOrigin(request.headers.get("origin"), effectiveHost, env.siteUrl)) {
       return NextResponse.json({ error: "forbidden_origin" }, { status: 403 });
     }
   }

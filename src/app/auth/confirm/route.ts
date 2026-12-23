@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { safeRedirectPath } from "@/lib/security/origin";
+import { getRequestOrigin, safeRedirectPath } from "@/lib/security/origin";
+import { env } from "@/lib/env";
 import { RECOVERY_COOKIE } from "@/lib/supabase/constants";
 
 const ALLOWED_TYPES: EmailOtpType[] = ["signup", "recovery", "email_change", "email", "invite", "magiclink"];
@@ -10,7 +11,8 @@ const ALLOWED_TYPES: EmailOtpType[] = ["signup", "recovery", "email_change", "em
  * Handles token_hash email verification links from Supabase email templates.
  */
 export async function GET(request: NextRequest) {
-  const { searchParams, origin } = request.nextUrl;
+  const { searchParams } = request.nextUrl;
+  const origin = getRequestOrigin(request.headers, request.nextUrl.origin, env.siteUrl);
   const token_hash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = safeRedirectPath(searchParams.get("next"), type === "recovery" ? "/reset-password" : "/overview");
