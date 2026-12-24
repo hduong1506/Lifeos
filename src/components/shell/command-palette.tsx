@@ -12,6 +12,7 @@ import {
   FolderKanban,
   LayoutDashboard,
   Moon,
+  Network,
   Plus,
   Repeat,
   Search,
@@ -38,6 +39,7 @@ const KIND_ROUTE: Record<SearchKind, (id: string) => string> = {
   project: (id) => `/projects?project=${id}`,
   goal: (id) => `/goals?goal=${id}`,
   event: (id) => `/calendar?event=${id}`,
+  nexus: (id) => `/nexus?node=${id}`,
 };
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -72,6 +74,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     { id: "nav-habits", label: t("nav.habits"), icon: Repeat, run: () => router.push("/habits") },
     { id: "nav-notes", label: t("nav.notes"), icon: FileText, run: () => router.push("/notes") },
     { id: "nav-quiz", label: t("nav.quiz"), icon: FileCheck2, run: () => router.push("/quiz") },
+    { id: "nav-nexus", label: "NEXUS — Bản đồ tri thức", icon: Network, run: () => router.push("/nexus") },
     { id: "nav-finance", label: t("nav.finance"), icon: Wallet, run: () => router.push("/finance") },
     { id: "nav-analytics", label: t("nav.analytics"), icon: BarChart3, run: () => router.push("/analytics") },
     { id: "nav-security", label: t("nav.security"), icon: ShieldCheck, run: () => router.push("/security") },
@@ -133,7 +136,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     ...results.map((r) => ({
       key: `${r.kind}-${r.id}`,
       label: r.title,
-      sub: { task: "CÔNG VIỆC", note: "GHI CHÚ", project: "DỰ ÁN", goal: "MỤC TIÊU", event: "SỰ KIỆN" }[r.kind],
+      sub: { task: "CÔNG VIỆC", note: "GHI CHÚ", project: "DỰ ÁN", goal: "MỤC TIÊU", event: "SỰ KIỆN", nexus: "NEXUS" }[r.kind],
       icon: Search,
       run: () => router.push(KIND_ROUTE[r.kind](r.id)),
     })),

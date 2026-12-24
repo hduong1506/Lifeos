@@ -307,7 +307,7 @@ export interface AuthEvent {
   ip: string | null;
 }
 
-export type SearchKind = "task" | "note" | "project" | "goal" | "event";
+export type SearchKind = "task" | "note" | "project" | "goal" | "event" | "nexus";
 
 export interface SearchResult {
   kind: SearchKind;

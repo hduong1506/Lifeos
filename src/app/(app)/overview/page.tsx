@@ -13,9 +13,9 @@ import {
   EyeOff,
   FileCheck2,
   FileText,
+  Network,
   Plus,
   SlidersHorizontal,
-  Wallet,
 } from "lucide-react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis } from "recharts";
 import { PageTransition } from "@/components/motion/page-transition";
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { ProgressBar } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { useToast } from "@/components/ui/toast";
 import { useI18n } from "@/i18n/provider";
 import { useProfile, useSettings, useUpdateSettings } from "@/hooks/use-account";
@@ -173,20 +174,26 @@ export default function OverviewPage() {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 divide-x divide-line/60">
                 <div className="first:pl-0 pl-3">
                   <p className="text-2xs text-muted">{t("tasks.statuses.todo")}</p>
-                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1">{openTasks.length}</p>
+                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1">
+                    <AnimatedCounter value={openTasks.length} />
+                  </p>
                 </div>
                 <div className="pl-3">
                   <p className="text-2xs text-muted">{t("tasks.statuses.in_progress")}</p>
-                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1 text-accent">{inProgressCount}</p>
+                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1 text-accent">
+                    <AnimatedCounter value={inProgressCount} />
+                  </p>
                 </div>
                 <div className="pl-3">
                   <p className="text-2xs text-muted">{t("tasks.statuses.completed")}</p>
-                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1 text-success">{completedCount}</p>
+                  <p className="text-2xl font-semibold font-mono tabular-nums mt-1 text-success">
+                    <AnimatedCounter value={completedCount} />
+                  </p>
                 </div>
                 <div className="pl-3">
                   <p className="text-2xs text-muted">Quá hạn</p>
                   <p className={cn("text-2xl font-semibold font-mono tabular-nums mt-1", overdueCount > 0 ? "text-danger" : "text-muted")}>
-                    {overdueCount}
+                    <AnimatedCounter value={overdueCount} />
                   </p>
                 </div>
               </div>
@@ -200,11 +207,11 @@ export default function OverviewPage() {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-muted mb-3.5">{t("overview.widgets.quick_actions")}</h2>
             <div className="grid grid-cols-2 gap-2.5">
               <Link
-                href="/tasks?new=1"
-                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-sunken/55 hover:bg-sunken border border-line/70 text-xs font-medium transition-all active:scale-[0.97]"
+                href="/nexus"
+                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-violet/12 hover:bg-violet/20 border border-violet/30 text-xs font-semibold text-violet transition-all active:scale-[0.97]"
               >
-                <CheckSquare className="h-4 w-4 text-accent shrink-0" />
-                {t("tasks.newTask")}
+                <Network className="h-4 w-4 shrink-0" />
+                NEXUS Tri thức
               </Link>
               <Link
                 href="/quiz"
@@ -214,18 +221,18 @@ export default function OverviewPage() {
                 Trắc nghiệm Word
               </Link>
               <Link
+                href="/tasks?new=1"
+                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-sunken/55 hover:bg-sunken border border-line/70 text-xs font-medium transition-all active:scale-[0.97]"
+              >
+                <CheckSquare className="h-4 w-4 text-accent shrink-0" />
+                {t("tasks.newTask")}
+              </Link>
+              <Link
                 href="/notes?new=1"
                 className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-sunken/55 hover:bg-sunken border border-line/70 text-xs font-medium transition-all active:scale-[0.97]"
               >
                 <FileText className="h-4 w-4 text-accent shrink-0" />
                 {t("notes.newNote")}
-              </Link>
-              <Link
-                href="/finance?new=1"
-                className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl bg-sunken/55 hover:bg-sunken border border-line/70 text-xs font-medium transition-all active:scale-[0.97]"
-              >
-                <Wallet className="h-4 w-4 text-accent shrink-0" />
-                {t("finance.newTransaction")}
               </Link>
             </div>
           </section>

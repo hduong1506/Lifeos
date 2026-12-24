@@ -59,4 +59,6 @@ export const ENTITY_LABEL_VI: Record<string, string> = {
   transaction: "Giao dịch",
   account: "Tài khoản",
   session: "Phiên đăng nhập",
+  nexus_node: "Tri thức NEXUS",
+  nexus_step: "Lộ trình NEXUS",
 };

@@ -16,6 +16,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Network,
   PanelLeftClose,
   PanelLeftOpen,
   Repeat,
@@ -110,6 +111,7 @@ export function AppShell({ initialProfile, initialSettings, children }: AppShell
         { href: "/calendar", label: t("nav.calendar"), icon: Calendar },
         { href: "/notes", label: t("nav.notes"), icon: FileText },
         { href: "/quiz", label: t("nav.quiz"), icon: FileCheck2 },
+        { href: "/nexus", label: "NEXUS · Tri thức", icon: Network, isNexus: true },
       ],
     },
     {
@@ -188,7 +190,12 @@ export function AppShell({ initialProfile, initialSettings, children }: AppShell
                           className="absolute inset-0 rounded-xl bg-surface shadow-[0_1px_4px_rgba(0,0,0,0.06)] border border-line/90 -z-10"
                         />
                       )}
-                      <Icon className={cn("h-[18px] w-[18px] shrink-0 transition-colors", active ? "text-accent" : "text-muted")} />
+                      <Icon
+                        className={cn(
+                          "h-[18px] w-[18px] shrink-0 transition-colors",
+                          active ? ("isNexus" in item && item.isNexus ? "text-violet" : "text-accent") : "text-muted",
+                        )}
+                      />
                       {!isCollapsed && <span className="truncate">{item.label}</span>}
                     </Link>
                   </li>
@@ -385,7 +392,7 @@ export function AppShell({ initialProfile, initialSettings, children }: AppShell
           { href: "/overview", label: "Tổng quan", icon: LayoutDashboard },
           { href: "/tasks", label: "Việc", icon: CheckSquare },
           { href: "/quiz", label: "Trắc nghiệm", icon: FileCheck2 },
-          { href: "/notes", label: "Ghi chú", icon: FileText },
+          { href: "/nexus", label: "NEXUS", icon: Network },
           { href: "/finance", label: "Tài chính", icon: Wallet },
         ].map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);

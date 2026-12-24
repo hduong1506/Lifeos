@@ -13,6 +13,7 @@ export const PROTECTED_PREFIXES = [
   "/habits",
   "/notes",
   "/quiz",
+  "/nexus",
   "/finance",
   "/analytics",
   "/settings",

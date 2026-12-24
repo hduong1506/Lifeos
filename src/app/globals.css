@@ -17,8 +17,9 @@
   --subtle: 158 157 150;      /* #9E9D96 */
   --border: 224 221 213;      /* #E0DDD5 */
   --border-strong: 201 197 187;
-  --accent: 164 124 84;       /* #A47C54 Logo Bronze */
+  --accent: 164 124 84;       /* #A47C54 Champagne Bronze */
   --accent-fg: 255 255 255;
+  --violet: 124 92 246;       /* #7C5CF6 Controlled Electric Violet (NEXUS) */
   --success: 52 138 92;       /* #348A5C */
   --warning: 196 135 44;      /* #C4872C */
   --danger: 204 78 68;        /* #CC4E44 */
@@ -29,17 +30,18 @@
 }
 
 .dark {
-  --bg: 14 15 13;             /* #0E0F0D Obsidian Titanium */
-  --surface: 24 25 23;        /* #181917 */
-  --elevated: 34 35 32;       /* #222320 */
-  --sunken: 19 20 18;         /* #131412 */
-  --fg: 244 243 237;          /* #F4F3ED */
-  --muted: 156 156 148;       /* #9C9C94 */
-  --subtle: 108 108 101;      /* #6C6C65 */
-  --border: 46 47 42;         /* #2E2F2A */
-  --border-strong: 68 70 63;
-  --accent: 196 155 108;      /* #C49B6C Champagne Bronze */
-  --accent-fg: 18 19 17;
+  --bg: 12 13 12;             /* #0C0D0C Graphite Black */
+  --surface: 20 21 19;        /* #141513 Deep Charcoal */
+  --elevated: 28 29 26;       /* #1C1D1A Elevated Charcoal */
+  --sunken: 16 17 15;         /* #10110F */
+  --fg: 242 241 235;          /* #F2F1EB */
+  --muted: 150 150 142;       /* #96968E Warm Gray */
+  --subtle: 104 104 97;       /* #686861 */
+  --border: 42 43 39;         /* #2A2B27 */
+  --border-strong: 62 64 58;
+  --accent: 196 155 108;      /* #C49B6C Champagne Accent */
+  --accent-fg: 15 16 14;
+  --violet: 157 122 255;      /* #9D7AFF Controlled Electric Violet (NEXUS) */
   --success: 86 176 126;
   --warning: 222 165 78;
   --danger: 228 112 102;

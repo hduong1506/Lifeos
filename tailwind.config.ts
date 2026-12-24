@@ -19,6 +19,7 @@ const config: Config = {
         "line-strong": withAlpha("--border-strong"),
         accent: withAlpha("--accent"),
         "accent-fg": withAlpha("--accent-fg"),
+        violet: withAlpha("--violet"),
         success: withAlpha("--success"),
         warning: withAlpha("--warning"),
         danger: withAlpha("--danger"),

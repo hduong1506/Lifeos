@@ -17,6 +17,7 @@ import {
 } from "@/services/analytics";
 import { listGoals } from "@/services/goals";
 import { computeHabitMetrics, listHabitLogs, listHabits } from "@/services/habits";
+import { getNexusAnalyticsSummary } from "@/services/nexus";
 import { browserTimeZone, toDateKey } from "@/lib/dates";
 import { formatMoney, formatPercent, percentChange } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -68,6 +69,11 @@ export default function AnalyticsPage() {
   const { data: habitLogs = [] } = useQuery({
     queryKey: ["habit-logs", toDateKey(subDays(now, 30)), toKey],
     queryFn: () => listHabitLogs(toDateKey(subDays(now, 30)), toKey),
+  });
+  const { data: nexusStats } = useQuery({
+    queryKey: ["nexus-analytics"],
+    queryFn: getNexusAnalyticsSummary,
+    retry: false,
   });
 
   const onTimeRate =
@@ -219,6 +225,33 @@ export default function AnalyticsPage() {
           )}
         </section>
       </div>
+
+      {/* NEXUS Knowledge & Learning Stats */}
+      {nexusStats && (
+        <section className="glass-panel p-5 space-y-3">
+          <h3 className="text-xs font-medium uppercase tracking-wider text-violet">NEXUS · Tiến độ tri thức & học tập</h3>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div>
+              <p className="text-2xs text-muted">Bản đồ tri thức</p>
+              <p className="text-xl font-semibold font-mono tabular-nums mt-0.5">{nexusStats.graphsCount}</p>
+            </div>
+            <div>
+              <p className="text-2xs text-muted">Nút kiến thức</p>
+              <p className="text-xl font-semibold font-mono tabular-nums mt-0.5 text-violet">{nexusStats.nodesCount}</p>
+            </div>
+            <div>
+              <p className="text-2xs text-muted">Kết nối tri thức</p>
+              <p className="text-xl font-semibold font-mono tabular-nums mt-0.5">{nexusStats.edgesCount}</p>
+            </div>
+            <div>
+              <p className="text-2xs text-muted">Bước lộ trình hoàn thành</p>
+              <p className="text-xl font-semibold font-mono tabular-nums mt-0.5 text-success">
+                {nexusStats.stepsCompleted}/{nexusStats.stepsTotal}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Activity Heatmap (by Day of Week x Hour) */}
       <section className="glass-panel p-5">
