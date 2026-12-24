@@ -116,6 +116,8 @@ create trigger log_activity after insert or update of status or delete on public
 -- ── Row Level Security ─────────────────────────────────────────────────
 revoke all on public.nexus_graphs, public.nexus_nodes, public.nexus_edges,
   public.nexus_learning_paths, public.nexus_learning_steps from anon;
+grant select, insert, update, delete on public.nexus_graphs, public.nexus_nodes, public.nexus_edges,
+  public.nexus_learning_paths, public.nexus_learning_steps to authenticated;
 
 alter table public.nexus_graphs         enable row level security;
 alter table public.nexus_nodes          enable row level security;

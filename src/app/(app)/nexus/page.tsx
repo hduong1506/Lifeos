@@ -159,6 +159,10 @@ function NexusInner() {
       setFocusedNodeId(created.id);
       setRightPanel("inspector");
     },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : "Không thể tạo nút mới.";
+      toast({ title: "Tạo nút thất bại", description: msg, tone: "error" });
+    },
   });
 
   const updateNodeMut = useMutation({

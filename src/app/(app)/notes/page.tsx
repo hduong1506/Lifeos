@@ -88,6 +88,10 @@ function NotesInner() {
       qc.invalidateQueries({ queryKey: ["notes"] });
       setSelectedId(created.id);
     },
+    onError: (err) => {
+      const msg = err instanceof Error ? err.message : "Không thể tạo ghi chú mới.";
+      toast({ title: "Tạo ghi chú thất bại", description: msg, tone: "error" });
+    },
   });
 
   const updateNoteMut = useMutation({
