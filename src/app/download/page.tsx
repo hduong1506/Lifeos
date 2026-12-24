@@ -83,42 +83,48 @@ export default function DownloadPage() {
           </div>
 
           {/* Android Card */}
-          <div className="rounded-xl border border-border bg-surface p-6 flex flex-col justify-between gap-6">
+          <div className="rounded-xl border border-accent/40 bg-surface p-6 flex flex-col justify-between gap-6">
             <div className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-elevated text-fg">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-accent/15 text-accent">
                   <Smartphone className="w-5 h-5" />
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-elevated text-muted">
-                  Android
+                <span className="font-mono text-[10px] uppercase tracking-widest px-2 py-0.5 rounded bg-accent/15 text-accent">
+                  Android · APK
                 </span>
               </div>
               <div>
-                <h2 className="text-lg font-semibold text-fg">Android</h2>
+                <h2 className="text-lg font-semibold text-fg">Android (.apk)</h2>
                 <p className="text-xs text-muted mt-1 leading-relaxed">
-                  Cài trực tiếp bằng trình duyệt Chrome — tự động cập nhật mà không cần tải lại file cài đặt.
+                  Gói cài đặt chính thức (<span className="font-mono text-[11px] text-fg">com.hdstudio.lifeos</span>) — nhẹ chưa tới 1 MB, chạy toàn màn hình không thanh địa chỉ.
                 </p>
               </div>
               <ol className="text-xs text-muted space-y-2 list-decimal list-inside leading-relaxed">
                 <li>
-                  Mở <strong className="text-fg">LIFEOS</strong> trên trình duyệt <strong className="text-fg">Chrome</strong>.
+                  Bấm nút tải <strong className="text-fg">LIFEOS.apk</strong> bên dưới về điện thoại.
                 </li>
                 <li>
-                  Chạm biểu tượng <strong className="text-fg">⋮ (3 chấm)</strong> ở góc trên bên phải.
+                  Mở file vừa tải → chọn <strong className="text-fg">Cài đặt</strong> (bật <em>Cho phép từ nguồn này</em> nếu máy hỏi).
                 </li>
                 <li>
-                  Chọn <strong className="text-fg">Cài đặt ứng dụng</strong> (hoặc <em>Thêm vào màn hình chính</em>) → <strong className="text-fg">Cài đặt</strong>.
+                  Mở ứng dụng <strong className="text-fg">LIFEOS</strong> trực tiếp từ màn hình chính.
                 </li>
               </ol>
             </div>
 
-            <Link
-              href="/overview"
-              className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg border border-border bg-elevated hover:bg-border/40 text-xs font-medium text-fg transition-colors"
-            >
-              Mở LIFEOS trên Chrome
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="space-y-2.5">
+              <a
+                href="/downloads/LIFEOS.apk"
+                download="LIFEOS.apk"
+                className="w-full inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg bg-fg text-bg hover:opacity-90 text-xs font-semibold transition-opacity"
+              >
+                <Download className="w-4 h-4" />
+                Tải file cài đặt Android (.apk)
+              </a>
+              <p className="text-[11px] text-muted text-center">
+                Hoặc trên Chrome: bấm <strong>⋮</strong> → <strong>Cài đặt ứng dụng</strong>.
+              </p>
+            </div>
           </div>
 
           {/* Desktop Card */}

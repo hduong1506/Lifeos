@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.hdstudio.lifeos",
+        "sha256_cert_fingerprints": ["DB:A3:2A:6D:73:35:7D:F6:BC:E2:3D:8A:96:FA:8D:E4:41:4E:85:FD:1B:77:74:C5:E7:19:EF:F1:8F:43:A4:4A"]
+      }
+    }]
