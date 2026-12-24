@@ -62,6 +62,8 @@
 
   body {
     @apply bg-bg text-fg font-sans text-base antialiased selection:bg-accent/25 selection:text-fg;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
   }
 
   * {

@@ -66,6 +66,9 @@ function OfflineBanner() {
   const [offline, setOffline] = useState(false);
 
   useEffect(() => {
+    if ("serviceWorker" in navigator && window.location.protocol === "https:") {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
     const update = () => setOffline(!navigator.onLine);
     update();
     window.addEventListener("online", update);

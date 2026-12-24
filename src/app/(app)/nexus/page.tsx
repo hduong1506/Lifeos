@@ -69,6 +69,14 @@ function NexusInner() {
   const [selectedGraphId, setSelectedGraphId] = useState<string | null>(null);
   const [leftOpen, setLeftOpen] = useState(true);
   const [rightPanel, setRightPanel] = useState<"inspector" | "ai" | null>("inspector");
+
+  // Auto-collapse side panels on mobile/tablet so the Graph Canvas uses full screen width
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024) {
+      setLeftOpen(false);
+      setRightPanel(null);
+    }
+  }, []);
   const [fullscreen, setFullscreen] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);

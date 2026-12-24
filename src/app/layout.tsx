@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { cookies } from "next/headers";
 import { Providers } from "@/components/providers";
@@ -23,7 +23,30 @@ export const metadata: Metadata = {
     default: "LIFEOS — Hệ điều hành cá nhân",
     template: "%s · LIFEOS",
   },
-  description: "Không gian điều hành cuộc sống cá nhân: công việc, lịch trình, mục tiêu, thói quen, ghi chú, trắc nghiệm và tài chính.",
+  description: "Không gian điều hành cuộc sống cá nhân: công việc, lịch trình, mục tiêu, thói quen, ghi chú, trắc nghiệm, NEXUS và tài chính.",
+  applicationName: "LIFEOS",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "LIFEOS",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F2F1EC" },
+    { media: "(prefers-color-scheme: dark)", color: "#0C0D0C" },
+  ],
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

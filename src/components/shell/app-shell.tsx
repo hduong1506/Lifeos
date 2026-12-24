@@ -381,19 +381,22 @@ export function AppShell({ initialProfile, initialSettings, children }: AppShell
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-5 pb-20 lg:pb-8">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-5 pb-24 lg:pb-8">
           {children}
         </main>
       </div>
 
-      {/* Floating iOS Bottom Dock on Mobile */}
-      <nav className="lg:hidden fixed bottom-3 inset-x-3 z-30 glass-panel rounded-2xl px-2 py-1.5 flex items-center justify-around">
+      {/* Floating iOS Bottom Dock on Mobile (respects iPhone safe-area) */}
+      <nav
+        aria-label="Điều hướng di động"
+        className="lg:hidden fixed bottom-2.5 inset-x-3 z-30 glass-bar rounded-2xl px-1.5 py-1.5 flex items-center justify-around"
+        style={{ marginBottom: "env(safe-area-inset-bottom, 0px)" }}
+      >
         {[
           { href: "/overview", label: "Tổng quan", icon: LayoutDashboard },
           { href: "/tasks", label: "Việc", icon: CheckSquare },
-          { href: "/quiz", label: "Trắc nghiệm", icon: FileCheck2 },
           { href: "/nexus", label: "NEXUS", icon: Network },
-          { href: "/finance", label: "Tài chính", icon: Wallet },
+          { href: "/quiz", label: "Trắc nghiệm", icon: FileCheck2 },
         ].map((item) => {
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
           const Icon = item.icon;
@@ -402,15 +405,27 @@ export function AppShell({ initialProfile, initialSettings, children }: AppShell
               key={item.href}
               href={item.href}
               className={cn(
-                "flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[10px] font-medium transition-colors",
-                active ? "text-accent bg-accent/10" : "text-muted",
+                "flex flex-col items-center justify-center gap-0.5 min-w-[58px] py-1.5 px-2 rounded-xl text-[10px] font-medium transition-all active:scale-95",
+                active
+                  ? item.href === "/nexus"
+                    ? "text-violet bg-violet/12"
+                    : "text-accent bg-accent/12"
+                  : "text-muted",
               )}
             >
-              <Icon className="h-4 w-4" />
+              <Icon className="h-[18px] w-[18px]" />
               <span>{item.label}</span>
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          className="flex flex-col items-center justify-center gap-0.5 min-w-[58px] py-1.5 px-2 rounded-xl text-[10px] font-medium text-muted active:scale-95 transition-all"
+        >
+          <Menu className="h-[18px] w-[18px]" />
+          <span>Thêm</span>
+        </button>
       </nav>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
