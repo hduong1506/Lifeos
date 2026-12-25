@@ -75,4 +75,52 @@ D. 6
     expect(qs[1]?.correctKey).toBe("A");
     expect(qs[2]?.correctKey).toBe("C");
   });
+
+  it("does NOT swallow next Roman-numeral section or reading passage into option D, and attaches passage to next questions", () => {
+    const text = `
+I. Read the following passage and mark the letter A, B, C, or D.
+(Đọc đoạn văn sau và chọn phương án đúng.)
+The ASEAN Youth Forum (AYF) is an influential platform that brings together young people from Southeast Asia to discuss important regional issues and develop essential skills for the future of their home countries.
+
+Question 4. Thanks to these opportunities, many young people gain confidence (4) ____ their home countries.
+A. on\tB. in\tC. at\tD. from
+
+II. Read the following passage and mark the letter A, B, C, or D.
+(Đọc đoạn văn sau và chọn phương án đúng.)
+Environmental protection is becoming increasingly important in modern society. Many young people are joining environmental clubs to encourage people to protect nature and reduce pollution across the entire planet.
+
+Question 5. Many young people are joining environmental clubs (5) ____ encourage people.
+A. who\tB. which\tC. where\tD. when
+
+VI. Mark the letter A, B, C or D to indicate the best arrangement.
+Question 35. Dear Ngoc,
+a. The cooking day will be on Sunday.
+b. I've already bought all the ingredients.
+c. I'm writing to invite you to my house.
+Best wishes, Thanh
+A. a-b-c  B. b-c-a  C. c-a-b  D. a-c-b
+
+BẢNG ĐÁP ÁN (ANSWER KEY)
+4 B  5 B  35 C
+`;
+    const qs = parseQuizContent(text);
+    expect(qs).toHaveLength(3);
+
+    // Q4 option D must be strictly "from", NOT swallowing section II
+    expect(qs[0]?.options.find((o) => o.key === "D")?.text).toBe("from");
+    expect(qs[0]?.passage).toContain("ASEAN Youth Forum");
+    expect(qs[0]?.correctKey).toBe("B");
+
+    // Q5 must receive Section II's passage
+    expect(qs[1]?.passage).toContain("Environmental protection");
+    expect(qs[1]?.options.find((o) => o.key === "D")?.text).toBe("when");
+    expect(qs[1]?.correctKey).toBe("B");
+
+    // Q35 lowercase a/b/c must remain inside prompt, NOT parsed as options; options are strictly A/B/C/D
+    expect(qs[2]?.prompt).toContain("a. The cooking day");
+    expect(qs[2]?.options).toHaveLength(4);
+    expect(qs[2]?.options.map((o) => o.key)).toEqual(["A", "B", "C", "D"]);
+    expect(qs[2]?.options[3]?.text).toBe("a-c-b");
+    expect(qs[2]?.correctKey).toBe("C");
+  });
 });

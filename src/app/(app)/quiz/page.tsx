@@ -657,7 +657,7 @@ export default function QuizPage() {
             {pagedReview.map((q) => (
               <div key={q.id} className="glass-panel p-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-semibold text-fg leading-relaxed">
+                  <p className="text-sm font-semibold text-fg leading-relaxed whitespace-pre-line">
                     <span className="font-mono text-accent mr-2">Câu {q.number}.</span>
                     {q.prompt}
                   </p>
@@ -673,6 +673,17 @@ export default function QuizPage() {
                     </button>
                   </div>
                 </div>
+
+                {q.passage && (
+                  <details className="rounded-xl border border-line bg-sunken/40 px-3.5 py-2 text-xs text-muted">
+                    <summary className="cursor-pointer font-medium text-fg/90 select-none">
+                      Đoạn văn đọc hiểu đi kèm
+                    </summary>
+                    <p className="mt-2 whitespace-pre-line leading-relaxed max-h-48 overflow-y-auto pr-1">
+                      {q.passage}
+                    </p>
+                  </details>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {q.options.map((opt) => {
@@ -791,11 +802,26 @@ export default function QuizPage() {
                   transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                   className="glass-panel rounded-3xl p-6 sm:p-8 space-y-6"
                 >
-                  <div className="space-y-2">
+                  <div className="space-y-3">
                     <span className="text-2xs font-mono uppercase tracking-wider text-accent">
                       Câu hỏi {currentIndex + 1}
                     </span>
-                    <h3 className="text-lg sm:text-xl font-semibold text-fg leading-relaxed">{q.prompt}</h3>
+                    {q.passage && (
+                      <details
+                        open
+                        className="rounded-2xl border border-line bg-sunken/45 px-4 py-3 text-xs sm:text-sm text-muted"
+                      >
+                        <summary className="cursor-pointer font-medium text-accent select-none text-xs uppercase tracking-wider">
+                          Đoạn văn đọc hiểu (bấm để thu gọn / mở rộng)
+                        </summary>
+                        <div className="mt-2.5 whitespace-pre-line leading-relaxed text-fg/90 max-h-52 overflow-y-auto pr-2">
+                          {q.passage}
+                        </div>
+                      </details>
+                    )}
+                    <h3 className="text-lg sm:text-xl font-semibold text-fg leading-relaxed whitespace-pre-line">
+                      {q.prompt}
+                    </h3>
                   </div>
 
                   <div className="space-y-2.5">

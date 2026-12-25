@@ -9,6 +9,7 @@ export interface QuizQuestion {
   id: string;
   number: number;
   prompt: string;
+  passage?: string;
   options: QuizOption[];
   correctKey: string | null;
   answerSource?: AnswerSource;
@@ -65,12 +66,15 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
   let trailingAnswers = new Map<number, string>();
 
   const keyHeadingMatch = normalized.match(
-    /\n\s*(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN(?:\s+THAM\s+KHẢO|\s+CHI\s+TIẾT)?|ANSWER\s+KEY)\s*:?\s*\n([\s\S]+)$/i,
+    /\n\s*(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN(?:\s+THAM\s+KHẢO|\s+CHI\s+TIẾT)?|ANSWER\s+KEY)(?:\s*\([^)]*\))?\s*:?\s*\n([\s\S]+)$/i,
   );
   if (keyHeadingMatch && keyHeadingMatch.index !== undefined) {
     const parsedKeys = parseAnswerKeyText(keyHeadingMatch[1] ?? "");
     if (parsedKeys.size >= 2) {
       trailingAnswers = parsedKeys;
+      mainText = normalized.slice(0, keyHeadingMatch.index);
+    } else if (tableAnswers.size >= 2) {
+      // Answer key is inside a Word table right below the heading; strip the trailing heading & table text
       mainText = normalized.slice(0, keyHeadingMatch.index);
     }
   }
@@ -81,21 +85,41 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
     .filter(Boolean);
   const lines: string[] = [];
   for (const line of rawLines) {
-    const expanded = line.replace(/\s{2,}(?=\*?[A-F][.)]\s+)/g, "\n");
+    // Split multiple options on the same line separated by tab(s) or 2+ spaces (strictly uppercase A-F)
+    const expanded = line.replace(/(?:\t+|\s{2,})(?=\*?[A-F][.)]\s+)/g, "\n");
     for (const part of expanded.split("\n")) {
       const trimmed = part.trim();
       if (trimmed) lines.push(trimmed);
     }
   }
 
+  const sectionHeadingRe =
+    /^(?:(?:PHẦN|PART|SECTION)\s+(?:[IVXLC]+|\d+)\s*[.):\-–]?\s*.*|(?:I|II|III|IV|V|VI|VII|VIII|IX|X|XI|XII)\s*[.):\-–]\s+.+)$/;
+  const answerKeyLineRe =
+    /^(?:BẢNG\s+ĐÁP\s+ÁN|ĐÁP\s+ÁN(?:\s+THAM\s+KHẢO|\s+CHI\s+TIẾT)?|ANSWER\s+KEY)(?:\s*\([^)]*\))?\s*:?$/i;
   const questionStartRe = /^(?:(?:Câu|Bài|Question|Q)\s*(\d{1,4})\s*[:.)\-–]?\s*|(\d{1,4})\s*[.)]\s+)(.+)$/i;
-  const optionStartRe = /^(\*?)([A-F])\s*[.)]\s*(.+)$/i;
+  // Strictly uppercase A-F so lowercase sentence-ordering items (a., b., c., d., e.) stay in the question prompt
+  const optionStartRe = /^(\*?)([A-F])\s*[.)]\s*(.+)$/;
   const inlineAnswerRe = /^(?:Đáp\s*án(?:\s*đúng)?|Chọn|Answer|Key)\s*[:\-–]?\s*([A-F])\b(.*)$/i;
   const explanationRe = /^(?:Giải\s*thích|Hướng\s*dẫn|Lời\s*giải|Explanation)\s*[:\-–]?\s*(.+)$/i;
+  const subItemLineRe = /^[a-f]\s*[.)]\s+/;
 
   const questions: QuizQuestion[] = [];
   let current: QuizQuestion | null = null;
   let lastOptionIdx = -1;
+  let collectingPassage = false;
+  let passageBuffer: string[] = [];
+  let activePassage: string | undefined;
+
+  const finalizePassage = () => {
+    if (!collectingPassage) return;
+    collectingPassage = false;
+    // Ignore short 1-line parenthetical instructions; keep real reading passages
+    const substantive = passageBuffer.filter((l) => !/^\([^)]+\)$/.test(l));
+    const joined = substantive.join("\n\n").trim();
+    activePassage = joined.length >= 160 ? joined : undefined;
+    passageBuffer = [];
+  };
 
   const flush = () => {
     if (!current) return;
@@ -120,6 +144,22 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
   };
 
   for (const line of lines) {
+    // Stop cleanly if an answer key heading appears in the body
+    if (answerKeyLineRe.test(line)) {
+      flush();
+      break;
+    }
+
+    // Section heading (e.g. "II. Read the following passage...", "V. Mark the letter...")
+    // Flushes the previous question so its last option NEVER swallows the next section/passage
+    if (sectionHeadingRe.test(line)) {
+      flush();
+      activePassage = undefined;
+      passageBuffer = [];
+      collectingPassage = true;
+      continue;
+    }
+
     const ansMatch = line.match(inlineAnswerRe);
     if (ansMatch && current) {
       current.correctKey = ansMatch[1]!.toUpperCase();
@@ -151,12 +191,14 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
 
     const qMatch = line.match(questionStartRe);
     if (qMatch) {
+      finalizePassage();
       flush();
       const num = Number(qMatch[1] ?? qMatch[2] ?? questions.length + 1);
       current = {
         id: `q-${questions.length + 1}-${num}`,
         number: num,
         prompt: qMatch[3]!.trim(),
+        ...(activePassage ? { passage: activePassage } : {}),
         options: [],
         correctKey: null,
         answerSource: "none",
@@ -168,8 +210,12 @@ export function parseQuizContent(rawText: string, html?: string): QuizQuestion[]
       if (lastOptionIdx >= 0) {
         current.options[lastOptionIdx]!.text += ` ${line}`;
       } else {
-        current.prompt += ` ${line}`;
+        // Keep line breaks for sentence-ordering sub-items (a., b., c., d., e.) or closing salutations
+        const sep = subItemLineRe.test(line) || subItemLineRe.test(current.prompt) || /^\(/.test(line) ? "\n" : " ";
+        current.prompt += `${sep}${line}`;
       }
+    } else if (collectingPassage) {
+      passageBuffer.push(line);
     }
   }
 
@@ -237,7 +283,7 @@ function extractDifferentialAnswersFromHtml(html: string): Map<number, string> {
     }
     if (!currentNum) continue;
 
-    const optMatch = plain.match(/^([A-F])\s*[.)]\s*(.+)$/i);
+    const optMatch = plain.match(/^([A-F])\s*[.)]\s*(.+)$/);
     if (!optMatch) continue;
 
     const key = optMatch[1]!.toUpperCase();
